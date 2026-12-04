@@ -383,12 +383,43 @@ class InputEngineTest {
     }
 
     @Test
+    fun doubleTapAtTheStartOfASentenceLocksCaps() {
+        // Auto-caps had shift on: the double-tap's first tap turned it off, the second locks.
+        engine.onShift(doubleTap = false)
+        engine.onShift(doubleTap = true)
+        assertEquals(Shift.LOCKED, engine.shift)
+        type("hello world ")
+        assertEquals("HELLO WORLD ", ed.toString())
+    }
+
+    @Test
+    fun doubleTapMidWordLocksCapsAndCapitalizesTheWord() {
+        type("so h")
+        engine.onShift(doubleTap = false)
+        engine.onShift(doubleTap = true)
+        assertEquals(Shift.LOCKED, engine.shift)
+        assertEquals("H", ed.composing)
+        type("ello there ")
+        assertEquals("So HELLO THERE ", ed.toString())
+        engine.onShift(false)
+        assertEquals(Shift.OFF, engine.shift)
+    }
+
+    @Test
+    fun aWordInCapsLockSurvivesSpaceAndPunctuation() {
+        type("so ")
+        engine.onShift(false); engine.onShift(true)
+        type("stop it. now ")
+        assertEquals("So STOP IT. NOW ", ed.toString())
+    }
+
+    @Test
     fun shiftOnATypedWordCyclesItsCase() {
         type("so hello")
         engine.onShift(false)
         assertEquals("So HELLO", ed.toString())
         assertEquals("HELLO", engine.strip.center?.text)
-        engine.onShift(true)
+        engine.onShift(false)
         assertEquals("So hello", ed.toString())
         engine.onShift(false)
         assertEquals("So Hello", ed.toString())

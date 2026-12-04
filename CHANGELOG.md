@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.26 — 2026-12-03
+
+- **Caps lock on a double-tap, every time.** At the start of a sentence,
+  auto-caps had shift on, so a double-tap turned it off and on again: one
+  capital, then lowercase. Mid-word, a double-tap cycled the word to ALL CAPS
+  and straight on to lowercase. Now a double-tap locks caps from any state,
+  and mid-word it capitalizes the letters already typed (`h` ⇧⇧ `ello` ->
+  `HELLO`). Slow single taps still cycle a typed word's case.
+
 ## 0.2.25 — 2026-11-26
 
 - **Space slips fixed on a square hit:** b, n, v, c or m hit for the space bar

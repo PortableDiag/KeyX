@@ -536,6 +536,14 @@ class InputEngine(
     }
 
     fun onShift(doubleTap: Boolean) {
+        // A double-tap is always caps lock: mid-word it also capitalizes the word so far.
+        if (doubleTap && shift != Shift.LOCKED) {
+            if (composing.isNotEmpty()) capsLockComposing()
+            shift = Shift.LOCKED
+            autoShifted = false
+            listener?.invoke()
+            return
+        }
         // Caps lock is released as ever; otherwise shift on a word being typed re-cases it.
         if (composing.isNotEmpty() && shift != Shift.LOCKED) {
             recaseComposing()
@@ -607,6 +615,20 @@ class InputEngine(
         ed.batch { ed.setComposing(next) }
         recased = next
         recaseStep = step
+        refreshStrip()
+    }
+
+    /** The word goes ALL CAPS, as a case picked with shift, so autocorrect keeps it. */
+    private fun capsLockComposing() {
+        val ed = editor ?: return
+        val next = composing.toString().uppercase()
+        camelFrom = null
+        composing.setLength(0)
+        composing.append(next)
+        if (fromGesture) gestureAlternatives = gestureAlternatives.map { it.uppercase() }
+        ed.batch { ed.setComposing(next) }
+        recased = next
+        recaseStep = 0
         refreshStrip()
     }
 
