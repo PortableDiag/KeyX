@@ -27,6 +27,8 @@ object SpaceGesture {
         languages: Int,
     ): Result {
         if (cursorMoved) return Result.NONE
+        // A fast typist's quick tap slides; it is a space, not a flick.
+        if (TypingStroke.endsAsTap(abs(dx), durationMs, keyWidth) && abs(dy) < keyWidth) return Result.SPACE
         val flick = abs(dx) >= FLICK_MIN_KEYS * keyWidth && abs(dx) > 2 * abs(dy) && durationMs <= FLICK_MAX_MS
         if (flick) {
             if (languages < 2) return Result.NONE

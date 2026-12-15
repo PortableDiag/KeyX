@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.27 — 2026-12-14
+
+- **Fast typing no longer turns taps into swipes.** A thumb tapping fast
+  slides as it lifts; a slide of more than about half a key was read as a
+  swiped word, which typed a guessed word and a space in the middle of the
+  word being tapped, and ignored the next finger. On the emulator, sliding
+  taps at ~7 keys/s gave `Ty ER Io cc KKK BB re…` for `the quick brown fox…`;
+  now they give the sentence. As AOSP's keyboard does: within 350 ms of the
+  last tap a stroke must travel 1.5 keys to start a swipe; a stroke under
+  180 ms and 1.5 keys is a tap; a second finger landing on a short stroke makes
+  it a tap. Deliberate swipes still decode (`the quick brown`).
+- **A quick space tap that slides is a space.** It was read as a
+  language flick, and with one language typed nothing at all. Under 180 ms and
+  1.5 keys it is now a space; a longer flick still switches language.
+
 ## 0.2.26 — 2026-12-03
 
 - **Caps lock on a double-tap, every time.** At the start of a sentence,

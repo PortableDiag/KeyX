@@ -67,6 +67,9 @@ class PolicyTest {
         // A slow drag is not a flick; after cursor control it is nothing at all.
         assertEquals(Result.NONE, SpaceGesture.onRelease(180f, 10f, 900, false, kw, 2))
         assertEquals(Result.NONE, SpaceGesture.onRelease(5f, 0f, 900, true, kw, 2))
+        // A quick tap that slides a key while typing fast is still a space.
+        assertEquals(Result.SPACE, SpaceGesture.onRelease(110f, 30f, 70, false, kw, 1))
+        assertEquals(Result.SPACE, SpaceGesture.onRelease(-110f, 30f, 70, false, kw, 2))
     }
 
     @Test

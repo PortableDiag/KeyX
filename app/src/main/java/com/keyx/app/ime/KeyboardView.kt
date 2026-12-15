@@ -985,6 +985,7 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
     private var cursorSent = 0
     private var repeats = 0
     private var lastShiftTap = 0L
+    private var lastTapAt = 0L
     private var velocity: VelocityTracker? = null
     private var panelDragging = false
     private var lastPanelY = 0f
@@ -1075,10 +1076,16 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
                 // Two-thumb typing: a second finger lands before the first lifts —
                 // on a letter, the space bar or backspace alike. The first key is
                 // typed now and the new finger takes over, so no key is dropped.
+                // A "swipe" a second finger lands on was a slid tap, unless it is long.
                 val rolling = mode == Mode.KEY || mode == Mode.SPACE ||
-                    (mode == Mode.BACKSPACE && repeats == 0) || mode == Mode.NONE
+                    (mode == Mode.BACKSPACE && repeats == 0) || mode == Mode.NONE ||
+                    (mode == Mode.GESTURE && TypingStroke.rollsAsTap(trailLength(), keyUnit))
                 if (rolling) {
                     val i = e.findPointerIndex(pointerId)
+                    if (mode == Mode.GESTURE) {
+                        trail.clear()
+                        mode = Mode.KEY
+                    }
                     if (i >= 0 && mode != Mode.NONE) up(e.getX(i), e.getY(i))
                     val n = e.actionIndex
                     pointerId = e.getPointerId(n)
@@ -1193,7 +1200,8 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
             Mode.KEY -> {
                 val b = pressedBox ?: return
                 // A swipe has left its key; a fast, sloppy tap has only smeared on it.
-                val far = hypot(x - downX, y - downY) > keyUnit * 0.6f && !b.rect.contains(x, y)
+                val far = TypingStroke.startsSwipe(hypot(x - downX, y - downY), downTime - lastTapAt, keyUnit) &&
+                    !b.rect.contains(x, y)
                 val letter = b.key.type == KeyType.CHAR && b.key.text.length == 1 && b.key.text[0].isLetter()
                 if (far && swipeTyping && lettersPage && letter && emojiQuery == null) {
                     handler.removeCallbacks(longPress)
@@ -1237,11 +1245,17 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
                 } else {
                     null
                 }
+                lastTapAt = SystemClock.uptimeMillis()
                 if (flick != null) actions.onChar(flick) else tap(b)
             }
             Mode.GESTURE -> {
                 trail += GestureDecoder.Point(x, y)
-                actions.onGesture(ArrayList(trail))
+                if (b != null && TypingStroke.endsAsTap(trailLength(), SystemClock.uptimeMillis() - downTime, keyUnit)) {
+                    lastTapAt = SystemClock.uptimeMillis()
+                    tap(b)
+                } else {
+                    actions.onGesture(ArrayList(trail))
+                }
                 trail.clear()
             }
             Mode.POPUP -> {
@@ -1250,7 +1264,10 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
             }
             Mode.SPACE -> when (SpaceGesture.onRelease(x - downX, y - downY, SystemClock.uptimeMillis() - downTime,
                 false, keyUnit, languageCount)) {
-                SpaceGesture.Result.SPACE -> actions.onSpace(b?.takeIf { it.key.type == KeyType.SPACE }?.let { touchOn(it) })
+                SpaceGesture.Result.SPACE -> {
+                    lastTapAt = SystemClock.uptimeMillis()
+                    actions.onSpace(b?.takeIf { it.key.type == KeyType.SPACE }?.let { touchOn(it) })
+                }
                 SpaceGesture.Result.LANGUAGE_NEXT -> actions.onLanguageSwipe(true)
                 SpaceGesture.Result.LANGUAGE_PREVIOUS -> actions.onLanguageSwipe(false)
                 SpaceGesture.Result.NONE -> Unit
@@ -1424,6 +1441,13 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Vie
             panelScroll = scroller.currY.toFloat()
             postInvalidateOnAnimation()
         }
+    }
+
+    /** How far the finger has traveled along [trail]. */
+    private fun trailLength(): Float {
+        var d = 0f
+        for (i in 1 until trail.size) d += hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y)
+        return d
     }
 
     private fun reset() {
